@@ -7,11 +7,22 @@ import { AutoSaveIndicator, type SaveState } from "@/components/app";
 const toneText = { success: "text-success", neutral: "text-foreground", warning: "text-warning", destructive: "text-destructive" };
 const toneDot = { success: "bg-success", neutral: "bg-muted-foreground", warning: "bg-warning", destructive: "bg-destructive" };
 
+/** Moves focus to the first KPI whose actual result is still missing (input or "Ətraflı hesabla" button). */
+function focusFirstMissingActual() {
+  const el = [...document.querySelectorAll<HTMLElement>("[data-missing-actual]")].find((e) => e.offsetParent !== null);
+  if (!el) return;
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.focus({ preventScroll: true });
+}
+
 export function WeightSummary({ summary, onDistribute, readonly }: { summary: Summary; onDistribute?: () => void; readonly?: boolean }) {
   const msg = weightMessage(summary.totalWeight);
   const notes: { text: string; action?: { label: string; onClick: () => void } }[] = [];
   if (msg) notes.push({ text: msg, action: !readonly && onDistribute && summary.totalWeight < 100 ? { label: "Bölüşdür", onClick: onDistribute } : undefined });
-  if (summary.missingActual) notes.push({ text: `${summary.missingActual} göstəricinin faktiki nəticəsi daxil edilməyib.` });
+  if (summary.missingActual) notes.push({
+    text: `${summary.missingActual} göstəricinin faktiki nəticəsi daxil edilməyib.`,
+    action: readonly ? undefined : { label: "Daxil et", onClick: focusFirstMissingActual },
+  });
   if (summary.missingTarget) notes.push({ text: `${summary.missingTarget} göstəricinin hədəfi daxil edilməyib.` });
   if (summary.missingWeight && !msg) notes.push({ text: `${summary.missingWeight} göstəricinin ağırlığı daxil edilməyib.` });
   if (!notes.length) return null;
@@ -61,6 +72,9 @@ export function CalculationSummary({
           <span className={cn("size-2 rounded-full", toneDot[r.tone])} aria-hidden />
           {r.label}
         </div>
+        {summary.final == null && summary.count > 0 && summary.missingActual > 0 && !readonly && (
+          <p className="mt-1.5 text-xs text-muted-foreground">Faktiki nəticələri daxil edin — bal dərhal hesablanacaq.</p>
+        )}
         {summary.final != null && summary.partial && (
           <p className="mt-1.5 text-xs text-muted-foreground">İlkin nəticə — yalnız tam doldurulmuş göstəricilər əsasında.</p>
         )}

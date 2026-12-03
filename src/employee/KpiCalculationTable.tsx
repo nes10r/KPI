@@ -97,7 +97,8 @@ function ActualCell({ item, result, row, readonly, onPatch, onAction, compact }:
         onValueChange={(v) => onPatch(item.uid, { actual: v })}
         disabled={readonly}
         aria-label={`Faktiki nəticə: ${item.name}`}
-        placeholder="—"
+        placeholder="Nəticə"
+        data-missing-actual={result.actual == null || undefined}
         data-col="actual"
         data-row={row}
         onKeyDown={onGridKey}
@@ -113,6 +114,7 @@ function ActualCell({ item, result, row, readonly, onPatch, onAction, compact }:
         size={result.actual == null || !compact ? "sm" : "icon-sm"}
         onClick={() => onAction(item.uid, "calc")}
         aria-label={`Ətraflı hesabla: ${item.name}`}
+        data-missing-actual={result.actual == null || undefined}
         className={cn(result.actual == null ? "" : "px-2")}
       >
         <Calculator />
@@ -220,9 +222,9 @@ function MobileCard({ item, result, row, p }: { item: CalcItem; result: ItemResu
           <MobileLabel>Faktiki</MobileLabel>
           {item.method === "direct" ? (
             <NumberInput value={item.actual} onValueChange={(v) => onPatch(item.uid, { actual: v })} disabled={readonly}
-              aria-label={`Faktiki nəticə: ${item.name}`} data-col="m-actual" data-row={row} onKeyDown={onGridKey} className="h-10" />
+              aria-label={`Faktiki nəticə: ${item.name}`} placeholder="Nəticə" data-missing-actual={result.actual == null || undefined} data-col="m-actual" data-row={row} onKeyDown={onGridKey} className="h-10" />
           ) : (
-            <Button variant="secondary" className="h-10 w-full justify-between px-2.5" onClick={() => onAction(item.uid, "calc")} aria-label={`Ətraflı hesabla: ${item.name}`}>
+            <Button variant="secondary" className="h-10 w-full justify-between px-2.5" onClick={() => onAction(item.uid, "calc")} aria-label={`Ətraflı hesabla: ${item.name}`} data-missing-actual={result.actual == null || undefined}>
               <span className="num">{result.actual != null ? fmt(result.actual) : "Hesabla"}</span>
               <Calculator />
             </Button>
