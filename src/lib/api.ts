@@ -1,0 +1,57 @@
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const init: RequestInit = { method, credentials: "same-origin", headers: {} };
+  if (body instanceof FormData) init.body = body;
+  else if (body !== undefined) {
+    init.body = JSON.stringify(body);
+    (init.headers as Record<string, string>)["Content-Type"] = "application/json";
+  }
+  let res: Response;
+  try {
+    res = await fetch(url, init);
+  } catch {
+    throw new ApiError(0, "Serverlə əlaqə yoxdur. İnternet bağlantısını yoxlayın.");
+  }
+  if (res.status === 401 && !url.startsWith("/api/auth/login")) {
+    window.dispatchEvent(new CustomEvent("kpi:unauthorized"));
+  }
+  if (!res.ok) {
+    let msg = `Xəta (${res.status})`;
+    try { msg = (await res.json()).error ?? msg; } catch { /* ignore */ }
+    throw new ApiError(res.status, msg);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  get: <T>(url: string) => request<T>("GET", url),
+  post: <T>(url: string, body?: unknown) => request<T>("POST", url, body ?? {}),
+  put: <T>(url: string, body?: unknown) => request<T>("PUT", url, body ?? {}),
+  del: <T>(url: string) => request<T>("DELETE", url),
+};
+
+/** Triggers a file download from an API URL, surfacing server errors. */
+export async function download(url: string) {
+  const res = await fetch(url, { credentials: "same-origin" });
+  if (!res.ok) {
+    let msg = "Fayl hazırlanmadı.";
+    try { msg = (await res.json()).error ?? msg; } catch { /* ignore */ }
+    throw new ApiError(res.status, msg);
+  }
+  const blob = await res.blob();
+  const cd = res.headers.get("Content-Disposition") ?? "";
+  const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
+  const name = m ? decodeURIComponent(m[1]) : "fayl";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}

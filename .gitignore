@@ -1,0 +1,10 @@
+node_modules
+dist
+data/*.db*
+screenshots
+
+# Legacy prototype files (kept locally, not versioned)
+KPI.html
+app.js
+styles.css
+code-*.py
