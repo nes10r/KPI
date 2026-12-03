@@ -34,7 +34,7 @@ authRouter.post("/login", (req, res) => {
   run("UPDATE users SET last_login = datetime('now') WHERE id = ?", u.id);
   run("DELETE FROM sessions WHERE expires_at < datetime('now')");
   audit({ id: u.id, login: u.login }, "login", "session", u.id);
-  res.cookie("sid", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: hours * 3600_000 });
+  res.cookie("sid", token, { httpOnly: true, sameSite: "lax", secure: req.secure, maxAge: hours * 3600_000 });
   res.json(buildMe({ id: u.id, login: u.login, role: u.role, employee_id: u.employee_id }));
 });
 

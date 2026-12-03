@@ -11,7 +11,7 @@ export default defineConfig({
       "@shared": fileURLToPath(new URL("./shared", import.meta.url)),
     },
   },
-  build: { chunkSizeWarningLimit: 800 },
+  build: { chunkSizeWarningLimit: 1000 },
   server: {
     port: 5173,
     proxy: { "/api": "http://localhost:3001" },

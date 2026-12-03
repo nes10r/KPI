@@ -8,3 +8,5 @@ KPI.html
 app.js
 styles.css
 code-*.py
+.env
+backups

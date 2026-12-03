@@ -18,6 +18,10 @@ npm run dev                        # API :3001 + Vite :5173 → http://localhost
 | `npm run typecheck` | TypeScript yoxlaması |
 | `npm run screenshots` | Playwright ilə əsas axınları keçir, `screenshots/` qovluğuna light/dark, 1440–390px şəkillər yazır |
 
+### Demo rejimi (serversiz)
+
+`npm run build:demo` API-ni brauzerdə emulyasiya edən statik versiya qurur (`VITE_DEMO=1`): eyni marşrutlar, eyni hesablama mühərriki, məlumatlar `localStorage`-də. Vercel bu rejimdə qurulur (`vercel.json`). Giriş səhifəsində test hesabları bir kliklə daxil olur, “Demo məlumatlarını sıfırla” ilkin vəziyyəti qaytarır. PDF düyməsi çap görünüşünü açır (brauzerdə “PDF kimi saxla”). Real istifadə üçün server rejimi (`npm start`) lazımdır.
+
 ### Test hesabları (yalnız ilkin məlumatlar)
 
 | Login | Şifrə | Rol |

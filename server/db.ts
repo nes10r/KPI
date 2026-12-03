@@ -114,12 +114,20 @@ export function isSeeded() {
   return !!get("SELECT 1 FROM users LIMIT 1");
 }
 
-export function seed() {
+export interface SeedOptions {
+  /** Demo data: sample departments, employees, test accounts and past-year calculations. */
+  demo: boolean;
+  /** Initial administrator for a production (non-demo) install. */
+  adminLogin?: string;
+  adminPassword?: string;
+}
+
+export function seed(opts: SeedOptions = { demo: true }) {
   tx(() => {
     const ins = (sql: string, ...p: any[]) => Number(run(sql, ...p).lastInsertRowid);
 
     const dep: Record<string, number> = {};
-    for (const [name, code, head] of [
+    if (opts.demo) for (const [name, code, head] of [
       ["Elmi-tədqiqat laboratoriyası", "ETL", "Leyla Məmmədova"],
       ["Geologiya şöbəsi", "GEO", "Elşən Rzayev"],
       ["Layihələndirmə şöbəsi", "LAY", "Nigar Hüseynova"],
@@ -210,7 +218,24 @@ export function seed() {
       [{ key: "sessions", label: "Keçirilmiş təlimlər", coef: 3 }, { key: "hours", label: "Mentorluq saatları", coef: 0.5 }], null, P("lead_sci", "head", "chief_eng"));
     K.events = kpi("İctimai tədbirlərdə iştirak", "Təşkilatın ictimai və elmi-maarifləndirici tədbirlərində iştirak.", "other", "ədəd", "direct", "higher", "std", 2);
 
-    for (const y of [[2024, "closed"], [2025, "closed"], [2026, "open"]]) ins("INSERT INTO evaluation_years (year, status) VALUES (?,?)", ...y);
+    const thisYear = new Date().getFullYear();
+    const years = opts.demo ? [[2024, "closed"], [2025, "closed"], [2026, "open"]] : [[thisYear, "open"]];
+    for (const y of years) ins("INSERT INTO evaluation_years (year, status) VALUES (?,?)", ...y);
+
+    for (const p of ["analytics.view"]) ins("INSERT INTO role_permissions (role, permission) VALUES (?,?)", "analyst", p);
+    for (const [k, v] of [
+      ["org_name", "NQETLİ"],
+      ["report_note", "Hesabat NQETLİ KPI Calculator sistemi vasitəsilə hazırlanıb."],
+      ["session_hours", "12"],
+    ]) ins("INSERT INTO settings (key, value) VALUES (?,?)", k, v);
+
+    if (!opts.demo) {
+      // Production: a single administrator, no sample people or results
+      if (!opts.adminPassword || opts.adminPassword.length < 8) throw new Error("ADMIN_PASSWORD ən azı 8 simvol olmalıdır.");
+      ins("INSERT INTO users (login, password_hash, employee_id, role) VALUES (?,?,?,?)",
+        (opts.adminLogin || "admin").toLowerCase(), hashPassword(opts.adminPassword), null, "admin");
+      return;
+    }
 
     const emp = (name: string, tabel: string, p: string, d: string, email = "") =>
       ins("INSERT INTO employees (full_name, tabel_no, position_id, department_id, email) VALUES (?,?,?,?,?)", name, tabel, pos[p], dep[d], email);
@@ -231,14 +256,6 @@ export function seed() {
     const uReshad = user("r.aliyev", "demo123", reshad, "employee");
     user("n.huseynova", "demo123", nigar, "employee");
     user("o.quliyev", "demo123", orxan, "analyst");
-
-    for (const p of ["analytics.view"]) ins("INSERT INTO role_permissions (role, permission) VALUES (?,?)", "analyst", p);
-
-    for (const [k, v] of [
-      ["org_name", "NQETLİ"],
-      ["report_note", "Hesabat NQETLİ KPI Calculator sistemi vasitəsilə hazırlanıb."],
-      ["session_hours", "12"],
-    ]) ins("INSERT INTO settings (key, value) VALUES (?,?)", k, v);
 
     // Previous-year calculations (history) for two accounts
     const item = (catalogId: number, target: number, actual: number | null, weight: number, extra: Record<string, unknown> = {}) => {

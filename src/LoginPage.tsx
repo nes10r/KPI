@@ -1,10 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 import { canAdmin, useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Logo, ThemeSwitcher } from "@/components/app";
+import { DEMO } from "@/lib/api";
+
+const TEST_ACCOUNTS = [
+  { login: "admin", password: "admin123", role: "Administrator + əməkdaş" },
+  { login: "r.aliyev", password: "demo123", role: "Əməkdaş, tarixçə var" },
+  { login: "n.huseynova", password: "demo123", role: "Yeni əməkdaş" },
+  { login: "o.quliyev", password: "demo123", role: "Analitik" },
+];
 
 export function LoginPage() {
   const { me, login } = useAuth();
@@ -24,9 +33,21 @@ export function LoginPage() {
       setError("Login və şifrəni daxil edin.");
       return;
     }
+    await signIn(form.login, form.password);
+  }
+
+  async function reset() {
+    if (import.meta.env.VITE_DEMO !== "1") return;
+    (await import("@/demo/backend")).resetDemo();
+    toast.success("Demo məlumatları ilkin vəziyyətə qaytarıldı.");
+  }
+
+  async function signIn(loginName: string, password: string) {
+    setForm({ login: loginName, password });
+    setError(null);
     setBusy(true);
     try {
-      const m = await login(form.login, form.password);
+      const m = await login(loginName, password);
       const from = (loc.state as { from?: string } | null)?.from;
       nav(from && from !== "/login" ? from : m.employee ? "/calculator" : canAdmin(m) ? "/admin" : "/calculator", { replace: true });
     } catch (err) {
@@ -77,15 +98,36 @@ export function LoginPage() {
             {error && <p className="text-[13px] text-destructive" role="alert">{error}</p>}
             <Button type="submit" variant="primary" size="lg" loading={busy} className="mt-2 w-full">Daxil ol</Button>
           </form>
-          {import.meta.env.DEV && (
-            <div className="mt-10 rounded-lg border border-border p-3 text-xs text-muted-foreground">
-              <div className="mb-1.5 font-medium text-foreground">Test hesabları</div>
-              <div className="num grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-                <span>admin / admin123</span><span>Administrator + əməkdaş</span>
-                <span>r.aliyev / demo123</span><span>Əməkdaş, tarixçə var</span>
-                <span>n.huseynova / demo123</span><span>Yeni əməkdaş</span>
-                <span>o.quliyev / demo123</span><span>Analitik</span>
+          {(import.meta.env.DEV || DEMO) && (
+            <div className="mt-10 rounded-lg border border-border">
+              <div className="border-b border-border px-3 py-2">
+                <div className="text-[13px] font-medium">Test hesabları</div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {DEMO ? "Demo rejimi: məlumatlar yalnız bu brauzerdə saxlanılır. Daxil olmaq üçün hesabı seçin." : "Daxil olmaq üçün hesabı seçin."}
+                </p>
               </div>
+              <ul className="py-1">
+                {TEST_ACCOUNTS.map((a) => (
+                  <li key={a.login}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => signIn(a.login, a.password)}
+                      className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-xs hover:bg-hover disabled:opacity-50"
+                    >
+                      <span className="num text-foreground">{a.login} / {a.password}</span>
+                      <span className="text-muted-foreground">{a.role}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {DEMO && (
+                <div className="border-t border-border px-3 py-2">
+                  <button type="button" onClick={reset} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                    Demo məlumatlarını sıfırla
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

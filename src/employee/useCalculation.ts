@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { CalcItem, Calculation } from "@shared/types";
 import { evaluateItem, summarize } from "@shared/engine";
-import { api } from "@/lib/api";
+import { api, apiFetch } from "@/lib/api";
 import { useBootstrap } from "@/lib/bootstrap";
 import type { SaveState } from "@/components/app";
 
@@ -141,7 +141,7 @@ export function useCalculation(year: number | null) {
   useEffect(() => {
     const onHide = () => {
       if (!dirty.current || year == null || readonly) return;
-      fetch(`/api/calculations/${year}`, {
+      apiFetch(`/api/calculations/${year}`, {
         method: "PUT", keepalive: true, credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: itemsRef.current }),
