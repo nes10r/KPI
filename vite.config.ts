@@ -16,4 +16,9 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": "http://localhost:3001" },
   },
+  // `vite preview` also needs the API proxy, otherwise /api requests 404
+  preview: {
+    port: 4173,
+    proxy: { "/api": "http://localhost:3001" },
+  },
 });

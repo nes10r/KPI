@@ -21,8 +21,10 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     window.dispatchEvent(new CustomEvent("kpi:unauthorized"));
   }
   if (!res.ok) {
-    let msg = `Xəta (${res.status})`;
-    try { msg = (await res.json()).error ?? msg; } catch { /* ignore */ }
+    let msg: string | null = null;
+    try { msg = (await res.json()).error ?? null; } catch { /* not our API */ }
+    // A non-JSON error means the request never reached the KPI API (static host / missing proxy)
+    if (!msg) msg = "API serverinə qoşulmaq mümkün olmadı. Tətbiqi “npm run dev” ilə işə salıb http://localhost:5173 ünvanından açın.";
     throw new ApiError(res.status, msg);
   }
   return res.json() as Promise<T>;
